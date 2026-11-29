@@ -1,13 +1,34 @@
-# Figma Make and Code Layers files
+# TalentOrbit 🚀
 
-This directory contains scripts, configuration, and generated files that Figma
-Make and Code Layers use to install dependencies, run your app, build previews,
-and publish your site.
+**TalentOrbit** is a web-based job portal designed to connect job seekers with career opportunities and help recruiters manage job postings and applications.
 
-Commit this directory to your repository so Figma Make and Code Layers can reuse
-it the next time this repository is imported and start your preview server right
-away, without setting up the project from scratch.
+## 🌟 Features
+- User Authentication (Sign Up & Login)
+- Job Search and Browse Jobs
+- Job Posting and Management
+- Job Application System
+- Responsive User Interface
+- Job Seeker & Recruiter Workflows
 
-To learn more about these files, see
-[Use Git with Figma Make and code layers](https://help.figma.com/hc/en-us/articles/44220165255063-Use-Git-with-Figma-Make-and-code-layers#h_01M5X47F86RN1RW0F8565KZHB8)
-in the Figma Help Center.
+## 💻 Tech Stack
+- Frontend: React, TypeScript
+- UI: Modern Responsive Design
+- Backend & Database: Project-integrated services
+
+## 🎯 Project Objective
+The objective of TalentOrbit is to provide a user-friendly platform where job seekers can explore job opportunities and recruiters can manage recruitment activities efficiently.
+
+## 👩‍💻 Project Details
+- Project Name: TalentOrbit
+- Domain: Web Development
+- Project Type: Job Portal
+
+## 🚀 Future Scope
+- Resume Upload
+- Application Status Tracking
+- Advanced Job Filters
+- Notifications
+
+---
+
+*Developed as a Web Development project.*
