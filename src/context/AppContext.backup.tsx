@@ -1,0 +1,310 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  applications as seedApplications,
+  interviews as seedInterviews,
+  jobs as seedJobs,
+  messages as seedMessages,
+  notifications as seedNotifications,
+  users as seedUsers,
+} from "../mock/data";
+import type {
+  Application,
+  ApplicationStatus,
+  Interview,
+  Job,
+  Message,
+  Notification,
+  Role,
+  User,
+} from "../types";
+
+type Toast = { id: number; message: string; tone?: "success" | "error" };
+type Store = {
+  user: User | null;
+  jobs: Job[];
+  users: User[];
+  applications: Application[];
+  notifications: Notification[];
+  interviews: Interview[];
+  messages: Message[];
+  savedJobs: string[];
+  toasts: Toast[];
+  login: (email: string, password: string) => Promise<User>;
+  logout: () => void;
+  register: (name: string, email: string, role: Role) => Promise<User>;
+  toggleSaved: (jobId: string) => void;
+  apply: (job: Job, coverLetter: string) => Promise<Application>;
+  withdraw: (id: string) => void;
+  updateApplication: (id: string, status: ApplicationStatus) => void;
+  addJob: (job: Partial<Job>) => Job;
+  updateJob: (id: string, patch: Partial<Job>) => void;
+  deleteJob: (id: string) => void;
+  updateUser: (id: string, patch: Partial<User>) => void;
+  updateProfile: (patch: Partial<User>) => void;
+  approveJob: (id: string, approved: boolean) => void;
+  markNotification: (id?: string) => void;
+  deleteNotification: (id: string) => void;
+  scheduleInterview: (data: Omit<Interview, "id">) => void;
+  sendMessage: (conversationId: string, text: string) => void;
+  toast: (message: string, tone?: Toast["tone"]) => void;
+};
+
+const AppContext = createContext<Store | null>(null);
+const read = <T,>(key: string, fallback: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "") as T;
+  } catch {
+    return fallback;
+  }
+};
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(() => read("talentflow-user", null));
+  const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs));
+  const [applications, setApplications] = useState<Application[]>(() =>
+    read("talentflow-applications", seedApplications),
+  );
+  const [notifications, setNotifications] = useState<Notification[]>(() =>
+    read("talentflow-notifications", seedNotifications),
+  );
+  const [interviews, setInterviews] = useState<Interview[]>(() =>
+    read("talentflow-interviews", seedInterviews),
+  );
+  const [messages, setMessages] = useState<Message[]>(() =>
+    read("talentflow-messages", seedMessages),
+  );
+  const [savedJobs, setSavedJobs] = useState<string[]>(() =>
+    read("talentflow-saved", ["j3", "j5", "j8"]),
+  );
+  const [users, setUsers] = useState<User[]>(() => read("talentflow-users", seedUsers));
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  useEffect(() => {
+    localStorage.setItem("talentflow-user", JSON.stringify(user));
+  }, [user]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
+  }, [jobs]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-applications", JSON.stringify(applications));
+  }, [applications]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-notifications", JSON.stringify(notifications));
+  }, [notifications]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-interviews", JSON.stringify(interviews));
+  }, [interviews]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-messages", JSON.stringify(messages));
+  }, [messages]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-saved", JSON.stringify(savedJobs));
+  }, [savedJobs]);
+  useEffect(() => {
+    localStorage.setItem("talentflow-users", JSON.stringify(users));
+  }, [users]);
+
+  const toast = (message: string, tone: Toast["tone"] = "success") => {
+    const id = Date.now();
+    setToasts((current) => [...current, { id, message, tone }]);
+    window.setTimeout(() => setToasts((current) => current.filter((item) => item.id !== id)), 3200);
+  };
+
+  const login = async (email: string, password: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const found = users.find((item) => item.email.toLowerCase() === email.toLowerCase());
+    if (!found || password !== "demo123")
+      throw new Error("Use one of the demo accounts and password demo123.");
+    if (found.status === "suspended") throw new Error("This account is currently suspended.");
+    setUser(found);
+    return found;
+  };
+  const logout = () => {
+    setUser(null);
+    toast("You have been signed out.");
+  };
+  const register = async (name: string, email: string, role: Role) => {
+    const created: User = { id: `u${Date.now()}`, name, email, role, status: "active" };
+    setUsers((current) => [...current, created]);
+    setUser(created);
+    return created;
+  };
+  const toggleSaved = (jobId: string) => {
+    setSavedJobs((current) =>
+      current.includes(jobId) ? current.filter((id) => id !== jobId) : [...current, jobId],
+    );
+    toast(savedJobs.includes(jobId) ? "Removed from saved jobs." : "Job saved for later.");
+  };
+  const apply = async (job: Job, coverLetter: string) => {
+    if (!user) throw new Error("Please sign in before applying.");
+    if (
+      applications.some(
+        (item) =>
+          item.jobId === job.id && item.candidateId === user.id && item.status !== "Withdrawn",
+      )
+    )
+      throw new Error("You already applied for this role.");
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    const created: Application = {
+      id: `APP-${String(Date.now()).slice(-6)}`,
+      jobId: job.id,
+      candidateId: user.id,
+      candidateName: user.name,
+      jobTitle: job.title,
+      company: job.company,
+      status: "Applied",
+      appliedAt: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+      coverLetter,
+    };
+    setApplications((current) => [created, ...current]);
+    setJobs((current) =>
+      current.map((item) =>
+        item.id === job.id ? { ...item, applicants: item.applicants + 1 } : item,
+      ),
+    );
+    setNotifications((current) => [
+      {
+        id: `n${Date.now()}`,
+        title: "Application submitted",
+        message: `Your application to ${job.company} is on its way.`,
+        type: "application",
+        time: "Just now",
+        read: false,
+      },
+      ...current,
+    ]);
+    return created;
+  };
+  const withdraw = (id: string) => {
+    setApplications((current) =>
+      current.map((item) => (item.id === id ? { ...item, status: "Withdrawn" } : item)),
+    );
+    toast("Application withdrawn.");
+  };
+  const updateApplication = (id: string, status: ApplicationStatus) => {
+    setApplications((current) =>
+      current.map((item) => (item.id === id ? { ...item, status } : item)),
+    );
+    toast(`Candidate moved to ${status}.`);
+  };
+  const addJob = (input: Partial<Job>) => {
+    const created: Job = {
+      ...seedJobs[0],
+      ...input,
+      id: `j${Date.now()}`,
+      companyId: "c1",
+      company: "Northstar Labs",
+      logo: "NL",
+      posted: "Just now",
+      status: input.status || "active",
+      approval: "approved",
+      applicants: 0,
+      expiresIn: 30,
+    };
+    setJobs((current) => [created, ...current]);
+    toast("Job published successfully.");
+    return created;
+  };
+  const updateJob = (id: string, patch: Partial<Job>) => {
+    setJobs((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    toast("Job updated.");
+  };
+  const deleteJob = (id: string) => {
+    setJobs((current) => current.filter((item) => item.id !== id));
+    toast("Job deleted.");
+  };
+  const updateUser = (id: string, patch: Partial<User>) => {
+    setUsers((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+    toast("User status updated.");
+  };
+  const updateProfile = (patch: Partial<User>) => {
+    if (!user) return;
+    const next = { ...user, ...patch };
+    setUser(next);
+    setUsers((current) => current.map((item) => (item.id === user.id ? next : item)));
+    toast("Profile saved.");
+  };
+  const approveJob = (id: string, approved: boolean) => {
+    setJobs((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              approval: approved ? "approved" : "rejected",
+              status: approved ? "active" : "closed",
+            }
+          : item,
+      ),
+    );
+    toast(approved ? "Job approved and published." : "Job rejected.");
+  };
+  const markNotification = (id?: string) =>
+    setNotifications((current) =>
+      current.map((item) => (!id || item.id === id ? { ...item, read: true } : item)),
+    );
+  const deleteNotification = (id: string) =>
+    setNotifications((current) => current.filter((item) => item.id !== id));
+  const scheduleInterview = (data: Omit<Interview, "id">) => {
+    setInterviews((current) => [{ ...data, id: `int${Date.now()}` }, ...current]);
+    updateApplication(data.applicationId, "Interview Scheduled");
+  };
+  const sendMessage = (conversationId: string, text: string) => {
+    setMessages((current) => [
+      ...current,
+      {
+        id: `m${Date.now()}`,
+        conversationId,
+        sender: "me",
+        text,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        read: true,
+      },
+    ]);
+  };
+
+  const value = useMemo(
+    () => ({
+      user,
+      users,
+      jobs,
+      applications,
+      notifications,
+      interviews,
+      messages,
+      savedJobs,
+      toasts,
+      login,
+      logout,
+      register,
+      toggleSaved,
+      apply,
+      withdraw,
+      updateApplication,
+      addJob,
+      updateJob,
+      deleteJob,
+      updateUser,
+      updateProfile,
+      approveJob,
+      markNotification,
+      deleteNotification,
+      scheduleInterview,
+      sendMessage,
+      toast,
+    }),
+    [user, users, jobs, applications, notifications, interviews, messages, savedJobs, toasts],
+  );
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export const useApp = () => {
+  const value = useContext(AppContext);
+  if (!value) throw new Error("useApp must be used within AppProvider");
+  return value;
+};
+
+export { seedUsers };
