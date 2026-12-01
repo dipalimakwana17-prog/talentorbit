@@ -30,9 +30,13 @@ type Store = {
   messages: Message[];
   savedJobs: string[];
   toasts: Toast[];
-  login: (email: string, password: string) => Promise<User>;
-  logout: () => void;
-  register: (name: string, email: string, password: string, role: Role) => Promise<User>;
+  login: (email: string, password: string) => 
+  Promise<User>; 
+  logout: () => Promise<void>;
+  register: (name: string, email: string,
+  password: string, role: Role) =>
+  Promise<User>;
+
   toggleSaved: (jobId: string) => void;
   apply: (job: Job, coverLetter: string, resumeUrl?: string) => Promise<Application>;
   withdraw: (id: string) => void;
@@ -135,10 +139,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ]);
     return found;
   };
-      const logout = () => {
-    setUser(null);
-    toast("You have been signed out.");
-  };
+      const logout = async () => {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  setUser(null);
+  toast("You have been signed out.");
+};
   const register = async (name: string, email: string, password: string, role: Role) => {
     const { data, error } = await supabase.auth.signUp({
       email,
