@@ -141,6 +141,10 @@ export default function DashboardLayout({ role }: { role: Role }) {
               <strong>{user?.name}</strong>
               <small>{user?.title || role}</small>
             </div>
+            <button className="logout-button header-logout" onClick={async () => { await logout(); navigate("/login"); }}>
+              <LogOut size={17} />
+              Log out
+            </button>
             <ChevronDown size={17} />
           </div>
         </header>

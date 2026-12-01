@@ -3936,3 +3936,5 @@ td > a {
     grid-template-columns: 62px 1fr;
   }
 }
+
+.header-logout { margin: 0 8px; flex-shrink: 0; padding: 0 10px; cursor: pointer; }
