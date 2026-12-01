@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router";
 import { useApp } from "../context/AppContext";
 import PublicLayout from "../layouts/PublicLayout";
@@ -25,6 +25,19 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
+  return <Outlet />;
+}
+function Protected({ role }: { role: Role }) {
+  const { user } = useApp();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.role !== role) {
+    return <Navigate to="/" replace />;
+  }
+
   return <Outlet />;
 }
 export const router = createBrowserRouter([
@@ -81,3 +94,4 @@ export const router = createBrowserRouter([
 ], {
   basename: import.meta.env.BASE_URL,
 });
+
