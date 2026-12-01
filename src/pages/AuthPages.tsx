@@ -132,7 +132,7 @@ export function RegisterPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 6) return setError("Password must be at least 6 characters.");
-    const u = await register(name, email, role);
+    const u = await register(name, email, password, role);
     navigate(`/${u.role}/dashboard`);
   };
   return (

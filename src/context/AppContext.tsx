@@ -32,7 +32,7 @@ type Store = {
   toasts: Toast[];
   login: (email: string, password: string) => Promise<User>;
   logout: () => void;
-  register: (name: string, email: string, role: Role) => Promise<User>;
+  register: (name: string, email: string, password: string, role: Role) => Promise<User>;
   toggleSaved: (jobId: string) => void;
   apply: (job: Job, coverLetter: string, resumeUrl?: string) => Promise<Application>;
   withdraw: (id: string) => void;
@@ -112,20 +112,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const found = users.find((item) => item.email.toLowerCase() === email.toLowerCase());
-    if (!found || password !== "demo123")
-      throw new Error("Use one of the demo accounts and password demo123.");
-    if (found.status === "suspended") throw new Error("This account is currently suspended.");
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) throw new Error(error.message);
+    if (!data.user) throw new Error("Login failed.");
+
+    const found: User = {
+      id: data.user.id,
+      name: data.user.user_metadata?.name || email.split("@")[0],
+      email: data.user.email || email,
+      role: data.user.user_metadata?.role || "candidate",
+      status: "active",
+    };
+
     setUser(found);
+    setUsers((current) => [
+      ...current.filter((item) => item.id !== found.id),
+      found,
+    ]);
     return found;
   };
-  const logout = () => {
+      const logout = () => {
     setUser(null);
     toast("You have been signed out.");
   };
-  const register = async (name: string, email: string, role: Role) => {
-    const created: User = { id: `u${Date.now()}`, name, email, role, status: "active" };
+  const register = async (name: string, email: string, password: string, role: Role) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { name, role },
+      },
+    });
+
+    if (error) throw new Error(error.message);
+    if (!data.user) throw new Error("Account creation failed.");
+
+    const created: User = {
+      id: data.user.id,
+      name,
+      email,
+      role,
+      status: "active",
+    };
+
     setUsers((current) => [...current, created]);
     setUser(created);
     return created;
