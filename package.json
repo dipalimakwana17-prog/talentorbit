@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+"build:github": "powershell -Command \"$env:GITHUB_PAGES='true'; npm.cmd run build\"",
     "preview": "vite preview",
     "format": "oxfmt"
   },

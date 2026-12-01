@@ -27,14 +27,6 @@ function ScrollToTop() {
   }, [pathname]);
   return <Outlet />;
 }
-
-function Protected({ role }: { role: Role }) {
-  const { user } = useApp();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) return <Navigate to={`/${user.role}/dashboard`} replace />;
-  return <DashboardLayout role={role} />;
-}
-
 export const router = createBrowserRouter([
   {
     Component: ScrollToTop,
@@ -86,4 +78,6 @@ export const router = createBrowserRouter([
       { path: "*", Component: NotFoundPage },
     ],
   },
-]);
+], {
+  basename: import.meta.env.BASE_URL,
+});
