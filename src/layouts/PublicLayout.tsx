@@ -27,6 +27,22 @@ export default function PublicLayout() {
                 {label}
               </NavLink>
             ))}
+           {!user && (
+  <div className="mobile-menu-actions">
+    <Button variant="ghost" onClick={() => {
+      setOpen(false);
+      navigate("/login");
+    }}>
+      Log in
+    </Button>
+    <Button onClick={() => {
+      setOpen(false);
+      navigate("/register");
+    }}>
+      Get started
+    </Button>
+  </div>
+)}
           </nav>
           <div className="nav-actions">
             {user ? (
