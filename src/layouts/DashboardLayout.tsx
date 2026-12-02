@@ -148,9 +148,7 @@ export default function DashboardLayout({ role }: { role: Role }) {
     navigate("/login");
   }}
  style={{
-  position: "fixed",
-  top: "18px",
-  right: "20px",
+  position: "static",
   zIndex: 9999,
   display: "inline-flex",
   alignItems: "center",
