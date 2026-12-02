@@ -101,7 +101,7 @@ export default function DashboardLayout({ role }: { role: Role }) {
           ))}
         </nav>
         <button
-          className="logout-button"
+         className="logout-button header-logout"
           onClick={() => {
             logout();
             navigate("/login");
