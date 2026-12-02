@@ -155,15 +155,16 @@ export default function DashboardLayout({ role }: { role: Role }) {
   display: "inline-flex",
   alignItems: "center",
   gap: "8px",
-  padding: "10px 16px",
-  backgroundColor: "#ef4444",
-  color: "#ffffff",
-  border: "none",
+  padding: "8px 12px",
+  backgroundColor: "#ffffff",
+  color: "#2563eb",
+  border: "1px solid #dbeafe",
   borderRadius: "8px",
   cursor: "pointer",
-  fontSize: "14px",
-  fontWeight: 600,
-  }}
+  fontSize: "13px",
+  fontWeight: 500,
+  boxShadow: "none",
+}}
 >
   <LogOut size={17} />
   Log out
