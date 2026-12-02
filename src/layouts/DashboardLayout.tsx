@@ -141,26 +141,28 @@ export default function DashboardLayout({ role }: { role: Role }) {
               <strong>{user?.name}</strong>
               <small>{user?.title || role}</small>
             </div>
-            <button
+  <button
   type="button"
   onClick={async () => {
     await logout();
     navigate("/login");
   }}
-  style={{
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "10px 16px",
-    backgroundColor: "#ef4444",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer",
-    fontSize: "14px",
-    fontWeight: 600,
-    visibility: "visible",
-    opacity: 1
+ style={{
+  position: "fixed",
+  top: "18px",
+  right: "20px",
+  zIndex: 9999,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "8px",
+  padding: "10px 16px",
+  backgroundColor: "#ef4444",
+  color: "#ffffff",
+  border: "none",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontSize: "14px",
+  fontWeight: 600,
   }}
 >
   <LogOut size={17} />
