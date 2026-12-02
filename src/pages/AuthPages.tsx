@@ -7,14 +7,15 @@ import { demoCredentials } from "../services";
 import type { Role } from "../types";
 
 export function LoginPage() {
-  const { user, login } = useApp();
+  const { user, authLoading, login } = useApp();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState(params.get("email") || "");
   const [password, setPassword] = useState("demo123");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  if (user) return <Navigate to={`/${user.role}/dashboard`} replace />;
+ if (authLoading) return <div>Loading...</div>;
+ if (user) return <Navigate to={`/${user.role}/dashboard`} replace />;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);

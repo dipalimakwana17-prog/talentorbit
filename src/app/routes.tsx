@@ -28,7 +28,11 @@ function ScrollToTop() {
   return <Outlet />;
 }
 function Protected({ role }: { role: Role }) {
-  const { user } = useApp();
+  const { user, authLoading } = useApp();
+
+  if (authLoading) {
+    return <div>Loading...</div>;
+  }
 
   if (!user) {
     return <Navigate to="/login" replace />;

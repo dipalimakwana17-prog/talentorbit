@@ -22,6 +22,7 @@ import type {
 type Toast = { id: number; message: string; tone?: "success" | "error" };
 type Store = {
   user: User | null;
+  authLoading: boolean;
   jobs: Job[];
   users: User[];
   applications: Application[];
@@ -64,8 +65,9 @@ const read = <T,>(key: string, fallback: T): T => {
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => read("talentflow-user", null));
-  const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs));
+  const [user, setUser] = useState<User | null>(null);
+const [authLoading, setAuthLoading] = useState(true);
+const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs));
   const [applications, setApplications] = useState<Application[]>(() =>
     read("talentflow-applications", seedApplications),
   );
@@ -85,8 +87,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => {
-    localStorage.setItem("talentflow-user", JSON.stringify(user));
-  }, [user]);
+  let mounted = true;
+
+  const restoreSession = async () => {
+  const { data } = await supabase.auth.getSession();
+
+  if (!mounted) return;
+
+  const authUser = data.session?.user;
+
+  if (authUser) {
+    setUser({
+      id: authUser.id,
+      name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
+      email: authUser.email || "",
+      role: authUser.user_metadata?.role || "candidate",
+      status: "active",
+    });
+  } else {
+    setUser(null);
+  }
+
+  setAuthLoading(false);
+};
+  restoreSession();
+
+  const { data: authListener } = supabase.auth.onAuthStateChange(
+    (_event, session) => {
+      if (!mounted) return;
+
+     if (session?.user) {
+  const authUser = session.user;
+
+  setUser({
+    id: authUser.id,
+    name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
+    email: authUser.email || "",
+    role: authUser.user_metadata?.role || "candidate",
+    status: "active",
+  });
+} else {
+  setUser(null);
+}
+      setAuthLoading(false);
+    },
+  );
+
+  return () => {
+    mounted = false;
+    authListener.subscription.unsubscribe();
+  };
+}, []);
   useEffect(() => {
     localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
   }, [jobs]);
@@ -303,6 +354,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       user,
+      authLoading,
       users,
       jobs,
       applications,
@@ -330,7 +382,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sendMessage,
       toast,
     }),
-    [user, users, jobs, applications, notifications, interviews, messages, savedJobs, toasts],
+    [user, users, authLoading, jobs, applications, notifications, interviews, messages, savedJobs, toasts],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
