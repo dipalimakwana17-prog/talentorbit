@@ -69,33 +69,48 @@ export const router = createBrowserRouter([
       { path: "forgot-password", Component: ForgotPasswordPage },
       { path: "reset-password", Component: ResetPasswordPage },
       {
-        path: "candidate",
-        element: <Protected role="candidate" />,
-        children: [
-          { index: true, element: <Navigate to="dashboard" replace /> },
-          { path: "*", Component: CandidatePage },
-        ],
-      },
-      {
-        path: "recruiter",
-        element: <Protected role="recruiter" />,
-        children: [
-          { index: true, element: <Navigate to="dashboard" replace /> },
-          { path: "*", Component: RecruiterPage },
-        ],
-      },
-      {
-        path: "admin",
-        element: <Protected role="admin" />,
-        children: [
-          { index: true, element: <Navigate to="dashboard" replace /> },
-          { path: "*", Component: AdminPage },
-        ],
-      },
-      { path: "*", Component: NotFoundPage },
+  path: "candidate",
+  element: <Protected role="candidate" />,
+  children: [
+    {
+      element: <DashboardLayout role="candidate" />,
+      children: [
+        { index: true, element: <Navigate to="dashboard" replace /> },
+        { path: "*", Component: CandidatePage },
+      ],
+    },
+  ],
+},    
+{
+  path: "admin",
+  element: <Protected role="admin" />,
+  children: [
+    {
+      element: <DashboardLayout role="admin" />,
+      children: [
+        { index: true, element: <Navigate to="dashboard" replace /> },
+        { path: "*", Component: AdminPage },
+      ],
+    },
+  ],
+},
+  {
+  path: "recruiter",
+  element: <Protected role="recruiter" />,
+  children: [
+    {
+      element: <DashboardLayout role="recruiter" />,
+      children: [
+        { index: true, element: <Navigate to="dashboard" replace /> },
+        { path: "*", Component: RecruiterPage },
+      ],
+    },
+  ],
+},      { path: "*", Component: NotFoundPage },
     ],
   },
-], {
+], 
+{
   basename: import.meta.env.BASE_URL,
 });
 
