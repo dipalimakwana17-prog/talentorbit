@@ -67,6 +67,63 @@ const read = <T,>(key: string, fallback: T): T => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 const [authLoading, setAuthLoading] = useState(true);
+  useEffect(() => {
+    let mounted = true;
+
+    const restoreSession = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+
+        if (error) console.error("Session error:", error.message);
+        if (!mounted) return;
+
+        const authUser = data.session?.user;
+
+        if (authUser) {
+          setUser({
+            id: authUser.id,
+            name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
+            email: authUser.email || "",
+            role: authUser.user_metadata?.role || "candidate",
+            status: "active",
+          });
+        } else {
+          setUser(null);
+        }
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    };
+
+    restoreSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!mounted) return;
+
+        const authUser = session?.user;
+
+        if (authUser) {
+          setUser({
+            id: authUser.id,
+            name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
+            email: authUser.email || "",
+            role: authUser.user_metadata?.role || "candidate",
+            status: "active",
+          });
+        } else {
+          setUser(null);
+        }
+
+        setAuthLoading(false);
+      },
+    );
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
 const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs));
   const [applications, setApplications] = useState<Application[]>(() =>
     read("talentflow-applications", seedApplications),
