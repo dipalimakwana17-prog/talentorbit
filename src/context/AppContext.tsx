@@ -50,7 +50,7 @@ type Store = {
   approveJob: (id: string, approved: boolean) => void;
   markNotification: (id?: string) => void;
   deleteNotification: (id: string) => void;
-  scheduleInterview: (data: Omit<Interview, "id">) => void;
+  scheduleInterview: (data: Omit<Interview, "id">) => Promise<void>;
   sendMessage: (conversationId: string, text: string) => void;
   toast: (message: string, tone?: Toast["tone"]) => void;
 };
@@ -190,12 +190,60 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
   };
 }, []);
   useEffect(() => {
-    localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
-  }, [jobs]);
-  useEffect(() => {
-    localStorage.setItem("talentflow-applications", JSON.stringify(applications));
-  }, [applications]);
-  useEffect(() => {
+  localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
+}, [jobs]);
+
+useEffect(() => {
+  if (authLoading || !user || user.role !== "recruiter") return;
+
+  let mounted = true;
+
+  const loadInterviews = async () => {
+    const { data, error } = await supabase
+      .from("interviews")
+      .select("*")
+      .order("interview_date", { ascending: true });
+
+    if (error) {
+      console.error("Interviews loading error:", error.message);
+      return;
+    }
+
+    if (!mounted || !data) return;
+
+    const remoteInterviews: Interview[] = data.map((item) => ({
+      id: String(item.id),
+      applicationId: item.application_id,
+      candidateName: item.candidate_name,
+      jobTitle: item.job_title,
+      date: item.interview_date,
+      time: item.interview_time,
+      type: item.interview_type,
+      link: item.meeting_link || "",
+    }));
+
+    setInterviews((current) => {
+      const remoteKeys = new Set(
+        remoteInterviews.map((item) => `${item.applicationId}-${item.date}-${item.time}`)
+      );
+      const localOnly = current.filter(
+        (item) => !remoteKeys.has(`${item.applicationId}-${item.date}-${item.time}`)
+      );
+      return [...remoteInterviews, ...localOnly];
+    });
+  };
+
+  loadInterviews();
+
+  return () => {
+    mounted = false;
+  };
+}, [user?.id, authLoading]);
+
+useEffect(() => {
+  localStorage.setItem("talentflow-applications", JSON.stringify(applications));
+}, [applications]);
+useEffect(() => {
     localStorage.setItem("talentflow-notifications", JSON.stringify(notifications));
   }, [notifications]);
   useEffect(() => {
@@ -405,11 +453,36 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
     );
   const deleteNotification = (id: string) =>
     setNotifications((current) => current.filter((item) => item.id !== id));
-  const scheduleInterview = (data: Omit<Interview, "id">) => {
-    setInterviews((current) => [{ ...data, id: `int${Date.now()}` }, ...current]);
-    updateApplication(data.applicationId, "Interview Scheduled");
-  };
-  const sendMessage = (conversationId: string, text: string) => {
+  const scheduleInterview = async (data: Omit<Interview, "id">) => {
+  const { data: saved, error } = await supabase
+    .from("interviews")
+    .insert({
+      application_id: data.applicationId,
+      candidate_name: data.candidateName,
+      job_title: data.jobTitle,
+      interview_date: data.date,
+      interview_time: data.time,
+      interview_type: data.type,
+      meeting_link: data.link,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    console.error("Interview save error:", error.message);
+    toast("Interview save failed: " + error.message, "error");
+    throw new Error(error.message);
+  }
+
+  setInterviews((current) => [
+    { ...data, id: String(saved.id) },
+    ...current,
+  ]);
+
+  updateApplication(data.applicationId, "Interview Scheduled");
+  toast("Interview saved successfully.");
+};
+const sendMessage = (conversationId: string, text: string) => {
     setMessages((current) => [
       ...current,
       {
@@ -466,4 +539,6 @@ export const useApp = () => {
 };
 
 export { seedUsers };
+
+
 

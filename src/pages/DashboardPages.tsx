@@ -1491,16 +1491,20 @@ function InterviewForm({ application, done }: { application: Application; done: 
   const [type, setType] = useState("Video call");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    scheduleInterview({
-      applicationId: application.id,
-      candidateName: application.candidateName,
-      jobTitle: application.jobTitle,
-      date,
-      time,
-      type,
-      link: "meet.example.com/interview",
-    });
-    done();
+    try {
+      await scheduleInterview({
+        applicationId: application.id,
+        candidateName: application.candidateName,
+        jobTitle: application.jobTitle,
+        date,
+        time,
+        type,
+        link: "meet.example.com/interview",
+      });
+      done();
+    } catch (error) {
+      console.error("Interview scheduling failed:", error);
+    }
   };
   return (
     <form className="inline-form" onSubmit={submit}>
@@ -2142,5 +2146,6 @@ function Categories() {
     </div>
   );
 }
+
 
 
