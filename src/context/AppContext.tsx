@@ -41,7 +41,7 @@ type Store = {
   toggleSaved: (jobId: string) => void;
   apply: (job: Job, coverLetter: string, resumeUrl?: string) => Promise<Application>;
   withdraw: (id: string) => void;
-  updateApplication: (id: string, status: ApplicationStatus) => void;
+  updateApplication: (id: string, status: ApplicationStatus) => Promise<void>;
   addJob: (job: Partial<Job>) => Promise<Job>;
   updateJob: (id: string, patch: Partial<Job>) => void;
   deleteJob: (id: string) => void;
@@ -67,12 +67,13 @@ const read = <T,>(key: string, fallback: T): T => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 const [authLoading, setAuthLoading] = useState(true);
-  useEffect(() => {
+
+    useEffect(() => {
     let mounted = true;
 
     const restoreSession = async () => {
       try {
-        const { data, error } = await supabase.auth.getSession();
+       const { data, error } = await supabase.auth.getSession();
 
         if (error) console.error("Session error:", error.message);
         if (!mounted) return;
@@ -190,10 +191,8 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
   };
 }, []);
   useEffect(() => {
-  localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
-}, [jobs]);
-
-useEffect(() => {
+    localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
+  useEffect(() => {
   if (authLoading || !user || user.role !== "recruiter") return;
 
   let mounted = true;
@@ -239,16 +238,17 @@ useEffect(() => {
     mounted = false;
   };
 }, [user?.id, authLoading]);
+  }, [jobs]);
+ useEffect(() => {
+  localStorage.setItem("talentflow-jobs", JSON.stringify(jobs));
+}, [jobs]);
 
-useEffect(() => {
-  localStorage.setItem("talentflow-applications", JSON.stringify(applications));
-}, [applications]);
 useEffect(() => {
     localStorage.setItem("talentflow-notifications", JSON.stringify(notifications));
   }, [notifications]);
   useEffect(() => {
     localStorage.setItem("talentflow-interviews", JSON.stringify(interviews));
-  }, [interviews]);
+  }, [interviews]);x
   useEffect(() => {
     localStorage.setItem("talentflow-messages", JSON.stringify(messages));
   }, [messages]);
@@ -332,7 +332,9 @@ useEffect(() => {
  const apply = async (job: Job, coverLetter: string, resumeUrl = "") => {
   if (!user) throw new Error("Please sign in before applying.");
 
-  const { error } = await supabase.from("applications").insert({
+const { data: savedApplication, error } = await supabase
+  .from("applications")
+  .insert({
     job_id: String(job.id),
     candidate_id: user.id,
     full_name: user.name,
@@ -341,12 +343,15 @@ useEffect(() => {
     location: "",
     resume_url: resumeUrl,
     status: "Applied",
-  });
+  })
+  .select("id")
+  .single();
 
-  if (error) throw new Error(error.message);
-
+if (error) throw new Error(error.message);
+  
   const created: Application = {
     id: `APP-${String(Date.now()).slice(-6)}`,
+    databaseId: savedApplication.id,
     jobId: job.id,
     candidateId: user.id,
     candidateName: user.name,
@@ -370,12 +375,31 @@ useEffect(() => {
     );
     toast("Application withdrawn.");
   };
-  const updateApplication = (id: string, status: ApplicationStatus) => {
-    setApplications((current) =>
-      current.map((item) => (item.id === id ? { ...item, status } : item)),
-    );
-    toast(`Candidate moved to ${status}.`);
-  };
+ const updateApplication = async (id: string, status: ApplicationStatus) => {
+  const application = applications.find((item) => item.id === id);
+
+  if (application?.databaseId) {
+    const { error } = await supabase
+      .from("applications")
+      .update({ status })
+      .eq("id", application.databaseId);
+
+    if (error) {
+      console.error("Application status update error:", error.message);
+      toast("Status update failed: " + error.message, "error");
+      return;
+    }
+  } else {
+    toast("Old application: database ID not available.", "error");
+    return;
+  }
+
+  setApplications((current) =>
+    current.map((item) => (item.id === id ? { ...item, status } : item)),
+  );
+
+  toast(`Candidate moved to ${status}.`);
+};
   const addJob = async (input: Partial<Job>): Promise<Job> => {
   const { data, error } = await supabase
     .from("jobs")
@@ -471,7 +495,7 @@ useEffect(() => {
   if (error) {
     console.error("Interview save error:", error.message);
     toast("Interview save failed: " + error.message, "error");
-    throw new Error(error.message);
+    return;
   }
 
   setInterviews((current) => [
@@ -539,6 +563,4 @@ export const useApp = () => {
 };
 
 export { seedUsers };
-
-
 

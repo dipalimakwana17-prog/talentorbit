@@ -60,6 +60,7 @@ export interface Job {
 
 export interface Application {
   id: string;
+  databaseId?: number;
   jobId: string;
   candidateId: string;
   candidateName: string;
