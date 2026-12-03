@@ -235,6 +235,7 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
 
   const { error } = await supabase.from("applications").insert({
     job_id: String(job.id),
+    candidate_id: user.id,
     full_name: user.name,
     email: user.email,
     phone: "",
