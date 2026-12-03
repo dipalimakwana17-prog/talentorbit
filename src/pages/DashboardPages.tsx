@@ -153,7 +153,7 @@ function CandidateOverview() {
             <div className="interview-mini" key={i.id}>
               <div className="date-tile">
                 <strong>{i.date.slice(-2)}</strong>
-                <span>JUN</span>
+                <span>{new Date(i.date + "T12:00:00").toLocaleDateString("en-US", { month: "short" }).toUpperCase()}</span>
               </div>
               <div>
                 <strong>{i.jobTitle}</strong>
@@ -581,7 +581,7 @@ export function InterviewsPage() {
           <div className="interview-row" key={i.id}>
             <div className="date-tile">
               <strong>{i.date.slice(-2)}</strong>
-              <span>JUN</span>
+              <span>{new Date(i.date + "T12:00:00").toLocaleDateString("en-US", { month: "short" }).toUpperCase()}</span>
             </div>
             <div>
               <strong>{i.jobTitle}</strong>
