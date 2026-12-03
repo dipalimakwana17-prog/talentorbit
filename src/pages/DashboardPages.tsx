@@ -646,7 +646,7 @@ export function MessagesPage() {
   const shownConversations = conversations.filter((conversation) =>
     `${conversation.name} ${conversation.role}`.toLowerCase().includes(search.toLowerCase()),
   );
-  const submit = (e: React.FormEvent) => {
+ const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
     sendMessage(active, text.trim());
@@ -1031,7 +1031,7 @@ function JobEditor() {
   const [salary, setSalary] = useState(existing?.salary || "");
   const [type, setType] = useState(existing?.type || "Full-time");
   const [workplace, setWorkplace] = useState<Job["workplace"]>(existing?.workplace || "Hybrid");
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const data = {
       title,
@@ -1048,7 +1048,7 @@ function JobEditor() {
       category: "Engineering",
     };
     if (existing) updateJob(existing.id, data);
-    else addJob(data);
+    else await addJob(data);
     navigate("/recruiter/jobs");
   };
   return (
@@ -1489,7 +1489,7 @@ function InterviewForm({ application, done }: { application: Application; done: 
   const [date, setDate] = useState("2025-06-18");
   const [time, setTime] = useState("10:00");
   const [type, setType] = useState("Video call");
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     scheduleInterview({
       applicationId: application.id,

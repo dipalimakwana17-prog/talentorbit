@@ -42,7 +42,7 @@ type Store = {
   apply: (job: Job, coverLetter: string, resumeUrl?: string) => Promise<Application>;
   withdraw: (id: string) => void;
   updateApplication: (id: string, status: ApplicationStatus) => void;
-  addJob: (job: Partial<Job>) => Job;
+  addJob: (job: Partial<Job>) => Promise<Job>;
   updateJob: (id: string, patch: Partial<Job>) => void;
   deleteJob: (id: string) => void;
   updateUser: (id: string, patch: Partial<User>) => void;
@@ -277,24 +277,44 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
     );
     toast(`Candidate moved to ${status}.`);
   };
-  const addJob = (input: Partial<Job>) => {
-    const created: Job = {
-      ...seedJobs[0],
-      ...input,
-      id: `j${Date.now()}`,
-      companyId: "c1",
-      company: "Northstar Labs",
-      logo: "NL",
-      posted: "Just now",
-      status: input.status || "active",
-      approval: "approved",
-      applicants: 0,
-      expiresIn: 30,
-    };
-    setJobs((current) => [created, ...current]);
-    toast("Job published successfully.");
-    return created;
+  const addJob = async (input: Partial<Job>): Promise<Job> => {
+  const { data, error } = await supabase
+    .from("jobs")
+    .insert({
+      title: input.title || "Untitled Job",
+      description: input.description || "",
+      company_name: "Northstar Labs",
+      location: input.location || "",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    toast(error.message, "error");
+    throw new Error(error.message);
+  }
+
+  const created: Job = {
+    ...seedJobs[0],
+    ...input,
+    id: String(data.id),
+    company: data.company_name || "Northstar Labs",
+    location: data.location || "",
+    title: data.title,
+    description: data.description || "",
+    companyId: "c1",
+    logo: "NL",
+    posted: "Just now",
+    status: input.status || "active",
+    approval: "approved",
+    applicants: 0,
+    expiresIn: 30,
   };
+
+  setJobs((current) => [created, ...current]);
+  toast("Job published successfully.");
+  return created;
+};
   const updateJob = (id: string, patch: Partial<Job>) => {
     setJobs((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
     toast("Job updated.");
