@@ -86,56 +86,50 @@ const [jobs, setJobs] = useState<Job[]>(() => read("talentflow-jobs", seedJobs))
   const [users, setUsers] = useState<User[]>(() => read("talentflow-users", seedUsers));
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  useEffect(() => {
+ useEffect(() => {
   let mounted = true;
 
-  const restoreSession = async () => {
-  const { data } = await supabase.auth.getSession();
+  const loadJobs = async () => {
+    const { data, error } = await supabase
+      .from("jobs")
+      .select("id, title, description, company_name, location")
+      .order("created_at", { ascending: false });
 
-  if (!mounted) return;
+    if (error) {
+      console.error("Jobs loading error:", error.message);
+      return;
+    }
 
-  const authUser = data.session?.user;
+    if (!mounted || !data) return;
 
-  if (authUser) {
-    setUser({
-      id: authUser.id,
-      name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
-      email: authUser.email || "",
-      role: authUser.user_metadata?.role || "candidate",
+    const remoteJobs: Job[] = data.map((item) => ({
+      ...seedJobs[0],
+      id: String(item.id),
+      title: item.title,
+      description: item.description || "",
+      company: item.company_name || "Northstar Labs",
+      companyId: "c1",
+      logo: "NL",
+      location: item.location || "",
+      posted: "Recently",
       status: "active",
+      approval: "approved",
+      applicants: 0,
+      expiresIn: 30,
+    }));
+
+    setJobs((current) => {
+      const localJobs = current.filter(
+        (job) => !/^\d+$/.test(job.id)
+      );
+      return [...remoteJobs, ...localJobs];
     });
-  } else {
-    setUser(null);
-  }
+  };
 
-  setAuthLoading(false);
-};
-  restoreSession();
-
-  const { data: authListener } = supabase.auth.onAuthStateChange(
-    (_event, session) => {
-      if (!mounted) return;
-
-     if (session?.user) {
-  const authUser = session.user;
-
-  setUser({
-    id: authUser.id,
-    name: authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User",
-    email: authUser.email || "",
-    role: authUser.user_metadata?.role || "candidate",
-    status: "active",
-  });
-} else {
-  setUser(null);
-}
-      setAuthLoading(false);
-    },
-  );
+  loadJobs();
 
   return () => {
     mounted = false;
-    authListener.subscription.unsubscribe();
   };
 }, []);
   useEffect(() => {
